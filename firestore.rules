@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // BI workbooks and sheets are private to their owner.
+    match /users/{userId}/bi_workbooks/{workbookId} {
+      allow read, write: if signedInAs(userId);
+      match /sheets/{sheetId} {
+        allow read, write: if signedInAs(userId);
+      }
+    }
+
+    // Existing Alislamiah Sales data: BI reads it; the owner remains the only reader/writer.
+    match /users/{userId}/sales/{type}/records/{recordId} {
+      allow read: if signedInAs(userId);
+      // Keep write permissions aligned with the existing Sales application rules.
+    }
+
+    // Profile document used by the shared Alislamiah AI Firebase project.
+    match /users/{userId} {
+      allow read, write: if signedInAs(userId);
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><title>Sign in - Alislamiah BI</title><link rel="stylesheet" href="styles.css"></head><body>
+<div class="top"><div class="company"><img src="Alislamiah.png" onerror="this.style.display='none'"><span>Alislamiah Network</span></div><div class="brand"><img src="BI.png" onerror="this.style.display='none'">Alislamiah BI</div></div>
+<div class="auth-wrap"><div class="auth"><img class="auth-logo" src="BI.png" alt="Alislamiah BI"><h1>تسجيل الدخول</h1><p>مرحباً بك في منصة ذكاء الأعمال Alislamiah BI</p>
+<label>البريد الإلكتروني</label><input class="field" id="email" type="email" placeholder="example@email.com" autocomplete="email">
+<label>كلمة المرور</label><input class="field" id="password" type="password" placeholder="••••••••" autocomplete="current-password">
+<button class="btn" id="login">دخول إلى المنصة</button><div class="msg" id="msg"></div><div class="small">ليس لديك حساب؟ <a href="signup.html" style="color:#21c5ed">إنشاء حساب جديد</a></div></div></div>
+<script type="module">
+import {auth} from "./js/firebase.js";
+import {signInWithEmailAndPassword,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+onAuthStateChanged(auth,u=>{if(u)location.replace("index.html")});
+const msg=document.getElementById("msg");
+document.getElementById("login").onclick=async()=>{
+ const email=document.getElementById("email").value.trim().toLowerCase(),password=document.getElementById("password").value;
+ msg.textContent="";
+ if(!email||!password){msg.textContent="أدخل البريد الإلكتروني وكلمة المرور";return}
+ const b=document.getElementById("login");b.disabled=true;b.textContent="جار تسجيل الدخول...";
+ try{await signInWithEmailAndPassword(auth,email,password);location.replace("index.html")}
+ catch(e){msg.textContent=e.code==="auth/invalid-credential"?"البريد أو كلمة المرور غير صحيحة":e.message}
+ finally{b.disabled=false;b.textContent="دخول إلى المنصة"}
+};
+</script></body></html>

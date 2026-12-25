@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alislamiah BI - Dashboard</title><link rel="stylesheet" href="styles.css"><script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head><body>
+<header class="top"><div class="brand"><img src="BI.png" onerror="this.style.display='none'">Alislamiah BI</div><div class="company"><img src="Alislamiah.png" onerror="this.style.display='none'"><span>Alislamiah Network</span><button class="btn secondary" id="logout">Sign out</button></div></header>
+<div class="layout"><aside class="side"><nav class="nav"><a class="active" href="index.html">▦ Overview</a><a href="data.html">⇄ Data</a><a href="midad-ebtb.html">▤ Midad-EBTB</a><a href="reports.html">▥ Reports</a></nav></aside>
+<main class="main"><h1 class="title">Business intelligence</h1><p class="sub">Live analytics from your Alislamiah Sales workspace.</p><div class="notice" id="connection">Connecting automatically to Alislamiah Sales…</div>
+<section class="grid"><div class="card"><div class="metric-label">Total sales value</div><div class="metric" id="revenue">—</div><div class="small">From Sales records</div></div><div class="card"><div class="metric-label">Sales records</div><div class="metric" id="salesCount">—</div></div><div class="card"><div class="metric-label">Customers</div><div class="metric" id="customers">—</div></div><div class="card"><div class="metric-label">Open opportunities</div><div class="metric" id="opps">—</div></div></section>
+<div class="card" style="margin-top:17px"><h3>Sales overview</h3><canvas id="salesChart" height="105"></canvas></div>
+<div class="card" style="margin-top:17px"><h3>Latest sales records</h3><div class="table-wrap"><table><thead><tr><th>Customer / Name</th><th>Amount</th><th>Date</th></tr></thead><tbody id="latest"></tbody></table></div></div>
+</main></div>
+<script type="module">
+import {requireUser,logout,money,esc} from "./js/common.js";
+import {watchSales} from "./js/sales-data.js";
+let chart;
+document.getElementById("logout").onclick=logout;
+requireUser(user=>{
+ watchSales(user.uid,(d)=>{
+  const loaded=Object.values(d).every(Array.isArray);
+  if(!loaded)return;
+  const sales=d.sales||[],customers=d.customers||[],opps=d.opportunities||[];
+  const total=sales.reduce((a,x)=>a+Number(x.amount||x.total||x.value||0),0);
+  document.getElementById("revenue").textContent=money(total);
+  document.getElementById("salesCount").textContent=sales.length;
+  document.getElementById("customers").textContent=customers.length;
+  document.getElementById("opps").textContent=opps.length;
+  document.getElementById("connection").innerHTML='<span class="status">Connected</span> &nbsp; Alislamiah Sales · Live Firestore connection';
+  const groups={};
+  sales.forEach(x=>{const raw=x.date?.toDate?x.date.toDate():new Date(x.date||x.createdAt?.toDate?.()||Date.now());const k=isNaN(raw)? "Unknown":raw.toLocaleDateString("en",{month:"short",year:"numeric"});groups[k]=(groups[k]||0)+Number(x.amount||x.total||x.value||0)});
+  if(chart)chart.destroy();
+  chart=new Chart(document.getElementById("salesChart"),{type:"bar",data:{labels:Object.keys(groups),datasets:[{label:"Sales value",data:Object.values(groups),backgroundColor:"#168cff",borderRadius:7}]},options:{plugins:{legend:{labels:{color:"#dcecff"}}},scales:{x:{ticks:{color:"#91a8c2"},grid:{color:"#20364f"}},y:{ticks:{color:"#91a8c2"},grid:{color:"#20364f"}}}}});
+  document.getElementById("latest").innerHTML=sales.slice(-8).reverse().map(x=>`<tr><td>${esc(x.customer||x.name||"—")}</td><td>${money(x.amount||x.total||x.value)}</td><td>${esc(x.date?.toDate?x.date.toDate().toLocaleDateString():x.date||"—")}</td></tr>`).join("")||'<tr><td colspan="3">No sales records yet.</td></tr>';
+ },(type,e)=>{document.getElementById("connection").textContent=`Could not read ${type}: ${e.message}. Check Firestore rules and collection path.`});
+});
+</script></body></html>
