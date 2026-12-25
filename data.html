@@ -1,5 +1,63 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data - Alislamiah BI</title><link rel="stylesheet" href="styles.css"></head><body><header class="top"><div class="brand"><img src="BI.png">Alislamiah BI</div><div class="company"><img src="Alislamiah.png"><a href="index.html">Overview</a></div></header><div class="layout"><aside class="side"><nav class="nav"><a href="index.html">▦ Overview</a><a class="active" href="data.html">⇄ Data</a><a href="midad-ebtb.html">▤ Midad-EBTB</a><a href="reports.html">▥ Reports</a></nav></aside><main class="main"><h1 class="title">Data</h1><p class="sub">Alislamiah Sales is connected automatically. No external import is required.</p><div class="notice" id="state">Connecting…</div><div class="grid" id="counts"></div><div class="card" style="margin-top:18px"><h3>Sales data preview</h3><div class="table-wrap"><table><thead><tr><th>Record ID</th><th>Name / Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div></main></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data - Alislamiah BI</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="BI.png" onerror="this.style.display='none'">Alislamiah BI</div>
+  <div class="company"><img src="Alislamiah.png" onerror="this.style.display='none'"><a href="index.html">Overview</a></div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <nav class="nav">
+      <a href="index.html">▦ Overview</a>
+      <a class="active" href="data.html">⇄ Data</a>
+      <a href="midad-ebtb.html">▤ Midad-EBTB</a>
+      <a href="reports.html">▥ Reports</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <h1 class="title">Data</h1>
+    <p class="sub">Alislamiah Sales is connected automatically. No external import is required.</p>
+    <div class="notice" id="state">Connecting…</div>
+    <div class="grid" id="counts"></div>
+    <div class="card" style="margin-top:18px">
+      <h3>Sales data preview</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Record ID</th><th>Name / Customer</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
 <script type="module">
-import {requireUser} from "./js/common.js";import {watchSales} from "./js/sales-data.js";
-requireUser(u=>watchSales(u.uid,d=>{if(!Object.values(d).every(Array.isArray))return;document.getElementById("state").innerHTML='<span class="status">Connected</span> Live connection to Alislamiah Sales';document.getElementById("counts").innerHTML=Object.entries(d).map(([k,v])=>`<div class="card"><div class="metric-label">${k}</div><div class="metric">${v.length}</div></div>`).join("");document.getElementById("rows").innerHTML=(d.sales||[]).slice(0,30).map(x=>`<tr><td>${x.id}</td><td>${x.customer||x.name||"—"}</td><td>${x.amount??x.total??"—"}</td><td>${x.status||"—"}</td></tr>`).join("")||'<tr><td colspan="4">No records found.</td></tr>'},(t,e)=>document.getElementById("state").textContent=t+": "+e.message));
-</script></body></html>
+import { requireUser, esc, money } from "./js/common.js";
+import { watchSales } from "./js/sales-data.js";
+
+requireUser(u => watchSales(u.uid, (d, meta) => {
+  if (!meta?.ready && !Object.values(d).every(Array.isArray)) return;
+  document.getElementById("state").innerHTML = '<span class="status">Connected</span> Live connection to Alislamiah Sales';
+  document.getElementById("counts").innerHTML = Object.entries(d).map(([k, v]) =>
+    `<div class="card"><div class="metric-label">${esc(k)}</div><div class="metric">${Array.isArray(v) ? v.length : 0}</div></div>`
+  ).join("");
+  const sales = Array.isArray(d.sales) ? d.sales : [];
+  document.getElementById("rows").innerHTML = sales.slice(0, 30).map(x =>
+    `<tr>
+      <td>${esc(x.id)}</td>
+      <td>${esc(x.customer || x.name || "—")}</td>
+      <td>${money(x.amount ?? x.total ?? x.value)}</td>
+      <td>${esc(x.status || "—")}</td>
+    </tr>`
+  ).join("") || '<tr><td colspan="4">No records found.</td></tr>';
+}, (t, e) => {
+  document.getElementById("state").textContent = t + ": " + (e?.message || e);
+}));
+</script>
+</body>
+</html>

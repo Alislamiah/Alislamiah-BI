@@ -1,17 +1,275 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Midad-EBTB - Alislamiah BI</title><link rel="stylesheet" href="styles.css"></head><body><header class="top"><div class="brand"><img src="BI.png">Alislamiah BI</div><div class="company"><img src="Alislamiah.png"><a href="index.html">Back to BI</a></div></header><div class="layout"><aside class="side"><nav class="nav"><a href="index.html">▦ Overview</a><a href="data.html">⇄ Data</a><a class="active" href="midad-ebtb.html">▤ Midad-EBTB</a><a href="reports.html">▥ Reports</a></nav></aside><main class="main"><h1 class="title">Midad-EBTB</h1><p class="sub">Built-in spreadsheet and table builder inside Alislamiah BI.</p><div class="toolbar"><button class="btn" id="newBook">+ New workbook</button><button class="btn secondary" id="newSheet">+ New sheet</button><button class="btn secondary" id="addRow">+ Add row</button><button class="btn secondary" id="addCol">+ Add column</button><button class="btn" id="save">Save table</button></div><div class="sheet-grid"><div class="card"><label class="small">Workbook</label><select class="field" id="books"></select><label class="small">Sheet name</label><input class="field" id="sheetName" placeholder="Sheet 1"><div id="sheetList" class="small" style="margin-top:12px"></div></div><div class="card"><div class="small">Spreadsheet editor</div><div class="small" id="saveState">Choose or create a workbook.</div></div></div><div class="card" style="margin-top:16px"><div class="table-wrap"><table id="grid"><tbody><tr><td>Create a workbook to start.</td></tr></tbody></table></div></div></main></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Midad-EBTB - Alislamiah BI</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.sheet-item{padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin:6px 0;cursor:pointer;background:#0d1b2d}
+.sheet-item:hover,.sheet-item.active{border-color:#2f6fbf;background:#123152}
+.sheet-item .nm{font-weight:700;font-size:13px}
+#grid input.field{min-width:110px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="BI.png" onerror="this.style.display='none'">Alislamiah BI</div>
+  <div class="company"><img src="Alislamiah.png" onerror="this.style.display='none'"><a href="index.html">Overview</a></div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <nav class="nav">
+      <a href="index.html">▦ Overview</a>
+      <a href="data.html">⇄ Data</a>
+      <a class="active" href="midad-ebtb.html">▤ Midad-EBTB</a>
+      <a href="reports.html">▥ Reports</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <h1 class="title">Midad-EBTB</h1>
+    <p class="sub">Internal spreadsheet workbooks stored in your BI space on Firestore.</p>
+
+    <div class="toolbar">
+      <select id="books" class="field" style="max-width:220px"></select>
+      <button class="btn secondary" id="newBook">+ Workbook</button>
+      <button class="btn secondary" id="newSheet">+ Sheet</button>
+      <button class="btn" id="save">Save</button>
+      <span class="small" id="saveState"></span>
+    </div>
+
+    <div class="sheet-grid">
+      <div class="card">
+        <h3>Sheets</h3>
+        <div id="sheetList" class="small">No sheets yet.</div>
+      </div>
+      <div class="card">
+        <h3>Active sheet</h3>
+        <label class="small">Name</label>
+        <input class="field" id="sheetName" placeholder="Sheet name">
+        <div class="toolbar" style="margin-top:10px">
+          <button class="btn secondary" id="addRow">+ Row</button>
+          <button class="btn secondary" id="addCol">+ Column</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="table-wrap">
+        <table id="grid"><tbody><tr><td class="small">Create a workbook and sheet to start.</td></tr></tbody></table>
+      </div>
+    </div>
+  </main>
+</div>
+
 <script type="module">
-import {requireUser} from "./js/common.js";
-import {listWorkbooks,createWorkbook,createSheet,watchSheets,saveSheet} from "./js/bi-store.js";
-let uid,books=[],sheets=[],activeSheet=null,stopSheets=null,columns=[],rows=[];
-const $=id=>document.getElementById(id);
-function render(){const t=$("grid");t.innerHTML="";const head=document.createElement("tr");columns.forEach((c,i)=>{const th=document.createElement("th");const inp=document.createElement("input");inp.className="field";inp.value=c;inp.onchange=()=>columns[i]=inp.value;th.append(inp);head.append(th)});t.append(head);rows.forEach((r,ri)=>{const tr=document.createElement("tr");columns.forEach((c,ci)=>{const td=document.createElement("td"),inp=document.createElement("input");inp.className="field";inp.value=r[ci]??"";inp.oninput=()=>rows[ri][ci]=inp.value;td.append(inp);tr.append(td)});t.append(tr)})}
-async function refreshBooks(){books=await listWorkbooks(uid);$("books").innerHTML=books.map(b=>`<option value="${b.id}">${b.name||"Workbook"}</option>`).join("");if(books.length)loadBook(books[0].id)}
-function loadBook(id){if(stopSheets)stopSheets();stopSheets=watchSheets(uid,id,s=>{sheets=s;$("sheetList").innerHTML=s.map(x=>`<div>${x.name}</div>`).join("")});$("books").value=id}
-$("books").onchange=e=>loadBook(e.target.value);
-$("newBook").onclick=async()=>{const name=prompt("Workbook name");if(!name)return;await createWorkbook(uid,name);await refreshBooks()};
-$("newSheet").onclick=async()=>{const id=$("books").value;if(!id)return alert("Create a workbook first");const name=prompt("Sheet name","Sheet "+(sheets.length+1));if(!name)return;const sid=await createSheet(uid,id,name);activeSheet=sid;columns=["Column 1","Column 2","Column 3"];rows=[["","",""]];$("sheetName").value=name;render()};
-$("addRow").onclick=()=>{if(!columns.length)return;rows.push(columns.map(()=>""));render()};
-$("addCol").onclick=()=>{columns.push("Column "+(columns.length+1));rows.forEach(r=>r.push(""));render()};
-$("save").onclick=async()=>{const bid=$("books").value;if(!bid||!activeSheet)return alert("Create or select a sheet first");await saveSheet(uid,bid,activeSheet,{name:$("sheetName").value||"Sheet",columns,rows});$("saveState").textContent="Saved to Firestore";};
-requireUser(async u=>{uid=u.uid;await refreshBooks();});
-</script></body></html>
+import { requireUser, esc } from "./js/common.js";
+import { listWorkbooks, createWorkbook, createSheet, watchSheets, saveSheet } from "./js/bi-store.js";
+
+let uid = null;
+let books = [];
+let sheets = [];
+let activeSheet = null;
+let stopSheets = null;
+let columns = [];
+let rows = [];
+let dirty = false;
+
+const $ = (id) => document.getElementById(id);
+
+function markDirty() {
+  dirty = true;
+  $("saveState").textContent = "Unsaved changes";
+}
+
+function renderGrid() {
+  const t = $("grid");
+  t.innerHTML = "";
+  if (!columns.length) {
+    t.innerHTML = '<tbody><tr><td class="small">Select or create a sheet.</td></tr></tbody>';
+    return;
+  }
+  const head = document.createElement("tr");
+  columns.forEach((c, i) => {
+    const th = document.createElement("th");
+    const inp = document.createElement("input");
+    inp.className = "field";
+    inp.value = c;
+    inp.onchange = () => { columns[i] = inp.value; markDirty(); };
+    th.append(inp);
+    head.append(th);
+  });
+  t.append(head);
+  rows.forEach((r, ri) => {
+    const tr = document.createElement("tr");
+    columns.forEach((_, ci) => {
+      const td = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.className = "field";
+      inp.value = r[ci] ?? "";
+      inp.oninput = () => {
+        if (!rows[ri]) rows[ri] = [];
+        rows[ri][ci] = inp.value;
+        markDirty();
+      };
+      td.append(inp);
+      tr.append(td);
+    });
+    t.append(tr);
+  });
+}
+
+function renderSheetList() {
+  const box = $("sheetList");
+  if (!sheets.length) {
+    box.innerHTML = '<span class="small">No sheets yet.</span>';
+    return;
+  }
+  box.innerHTML = sheets.map(s =>
+    `<div class="sheet-item ${s.id === activeSheet ? "active" : ""}" data-id="${esc(s.id)}">
+      <div class="nm">${esc(s.name || "Sheet")}</div>
+    </div>`
+  ).join("");
+  box.querySelectorAll(".sheet-item").forEach(el => {
+    el.onclick = () => openSheet(el.getAttribute("data-id"));
+  });
+}
+
+function openSheet(id) {
+  const s = sheets.find(x => x.id === id);
+  if (!s) return;
+  activeSheet = s.id;
+  columns = Array.isArray(s.columns) && s.columns.length ? [...s.columns] : ["Column 1", "Column 2", "Column 3"];
+  rows = Array.isArray(s.rows) ? s.rows.map(r => Array.isArray(r) ? [...r] : []) : [columns.map(() => "")];
+  // normalize row lengths
+  rows = rows.map(r => {
+    const copy = [...r];
+    while (copy.length < columns.length) copy.push("");
+    return copy.slice(0, columns.length);
+  });
+  if (!rows.length) rows = [columns.map(() => "")];
+  $("sheetName").value = s.name || "Sheet";
+  dirty = false;
+  $("saveState").textContent = "";
+  renderSheetList();
+  renderGrid();
+}
+
+async function refreshBooks() {
+  books = await listWorkbooks(uid);
+  $("books").innerHTML = books.map(b =>
+    `<option value="${esc(b.id)}">${esc(b.name || "Workbook")}</option>`
+  ).join("");
+  if (books.length) loadBook(books[0].id);
+  else {
+    if (stopSheets) { stopSheets(); stopSheets = null; }
+    sheets = [];
+    activeSheet = null;
+    columns = [];
+    rows = [];
+    renderSheetList();
+    renderGrid();
+  }
+}
+
+function loadBook(id) {
+  if (!id) return;
+  if (stopSheets) stopSheets();
+  activeSheet = null;
+  columns = [];
+  rows = [];
+  renderGrid();
+  stopSheets = watchSheets(uid, id, (list) => {
+    sheets = list || [];
+    renderSheetList();
+    if (activeSheet && sheets.some(s => s.id === activeSheet)) {
+      // keep current if still exists; don't overwrite unsaved edits unless not dirty
+      if (!dirty) openSheet(activeSheet);
+    } else if (sheets.length) {
+      openSheet(sheets[0].id);
+    } else {
+      activeSheet = null;
+      columns = [];
+      rows = [];
+      $("sheetName").value = "";
+      renderGrid();
+    }
+  });
+  $("books").value = id;
+}
+
+$("books").onchange = (e) => loadBook(e.target.value);
+
+$("newBook").onclick = async () => {
+  const name = prompt("Workbook name");
+  if (!name) return;
+  try {
+    const id = await createWorkbook(uid, name);
+    await refreshBooks();
+    $("books").value = id;
+    loadBook(id);
+  } catch (e) {
+    alert("Could not create workbook: " + e.message);
+  }
+};
+
+$("newSheet").onclick = async () => {
+  const bid = $("books").value;
+  if (!bid) return alert("Create a workbook first");
+  const name = prompt("Sheet name", "Sheet " + (sheets.length + 1));
+  if (!name) return;
+  try {
+    const sid = await createSheet(uid, bid, name);
+    activeSheet = sid;
+    columns = ["Column 1", "Column 2", "Column 3"];
+    rows = [["", "", ""]];
+    $("sheetName").value = name;
+    dirty = false;
+    $("saveState").textContent = "Sheet created";
+    renderGrid();
+  } catch (e) {
+    alert("Could not create sheet: " + e.message);
+  }
+};
+
+$("addRow").onclick = () => {
+  if (!columns.length) return;
+  rows.push(columns.map(() => ""));
+  markDirty();
+  renderGrid();
+};
+
+$("addCol").onclick = () => {
+  if (!activeSheet) return;
+  columns.push("Column " + (columns.length + 1));
+  rows.forEach(r => r.push(""));
+  markDirty();
+  renderGrid();
+};
+
+$("save").onclick = async () => {
+  const bid = $("books").value;
+  if (!bid || !activeSheet) return alert("Create or select a sheet first");
+  try {
+    await saveSheet(uid, bid, activeSheet, {
+      name: $("sheetName").value || "Sheet",
+      columns,
+      rows
+    });
+    dirty = false;
+    $("saveState").textContent = "Saved to Firestore";
+  } catch (e) {
+    $("saveState").textContent = "Save failed";
+    alert("Save failed: " + e.message);
+  }
+};
+
+$("sheetName").oninput = markDirty;
+
+requireUser(async (u) => {
+  uid = u.uid;
+  await refreshBooks();
+});
+</script>
+</body>
+</html>

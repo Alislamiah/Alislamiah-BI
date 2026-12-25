@@ -12,8 +12,8 @@ import {watchSales} from "./js/sales-data.js";
 let chart;
 document.getElementById("logout").onclick=logout;
 requireUser(user=>{
- watchSales(user.uid,(d)=>{
-  const loaded=Object.values(d).every(Array.isArray);
+ watchSales(user.uid,(d,meta)=>{
+  const loaded=meta?.ready || Object.values(d).every(Array.isArray);
   if(!loaded)return;
   const sales=d.sales||[],customers=d.customers||[],opps=d.opportunities||[];
   const total=sales.reduce((a,x)=>a+Number(x.amount||x.total||x.value||0),0);
